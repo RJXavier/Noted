@@ -1,0 +1,231 @@
+/* ============ The note: paper, then two inks that darken whatever they land on ============ */
+
+/* cqw on an element measures its ancestor, so the note needs a wrapper to size its own edge and texture */
+.note-box { container-type: inline-size; width: 100%; }
+.note {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  background-color: var(--paper);
+  color: var(--dark);
+  isolation: isolate;
+  user-select: none;
+}
+/* Nothing between .note and an ink may form its own stacking context (z-index, opacity, filter), or the inks stop mixing. */
+.ink-a, .ink-b { mix-blend-mode: multiply; }
+.ink-a { translate: calc(var(--slip) * 0.17cqw) calc(var(--slip) * -0.11cqw); }
+
+/* the sheet trims what runs off it; a scalloped edge needs the room outside */
+.note:not([data-border="scallop"]) { overflow: clip; }
+
+/* one plate on its own */
+.note[data-layer="a"] .ink-b, .note[data-layer="b"] .ink-a { visibility: hidden; }
+
+/* ---- paper: photos of real paper as see-through grain ---- */
+.note::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: var(--fold, none), var(--grain, url("/textures/grain.webp"));
+  background-size: 100cqw, 64cqw;
+}
+.note[data-paper="kraft"] { --grain: url("/textures/card.webp"); }
+.note[data-tex="fibre"] { --fold: url("/textures/crumple.webp"); }
+.note[data-tex="lined"] {
+  background-image: linear-gradient(color-mix(in srgb, var(--dark) 22%, transparent) 1px, transparent 1px);
+  background-size: 100% 6cqw;
+}
+.note[data-tex="dots"] {
+  background-image: radial-gradient(color-mix(in srgb, var(--dark) 32%, transparent) 1.2px, transparent 1.6px);
+  background-size: 4.6cqw 4.6cqw;
+}
+.note[data-tex="grid"] {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--dark) 16%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--dark) 16%, transparent) 1px, transparent 1px);
+  background-size: 5cqw 5cqw;
+}
+
+.note[data-tex="ledger"] {
+  background-image:
+    linear-gradient(90deg, transparent 5cqw, var(--bright) 5cqw calc(5cqw + 1.5px), transparent calc(5cqw + 1.5px)),
+    linear-gradient(color-mix(in srgb, var(--dark) 20%, transparent) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 5cqw;
+}
+.note[data-tex="diagonal"] { background-image: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--dark) 13%, transparent) 0 1px, transparent 1px 2.4cqw); }
+.note[data-tex="speckle"] {
+  background-image:
+    radial-gradient(ellipse at 22% 31%, color-mix(in srgb, var(--dark) 55%, transparent) 0.35cqw, transparent 0.4cqw),
+    radial-gradient(ellipse at 71% 12%, color-mix(in srgb, var(--dark) 40%, transparent) 0.22cqw, transparent 0.27cqw),
+    radial-gradient(ellipse at 58% 77%, var(--bright) 0.3cqw, transparent 0.35cqw),
+    radial-gradient(ellipse at 12% 84%, color-mix(in srgb, var(--dark) 40%, transparent) 0.2cqw, transparent 0.25cqw);
+  background-size: 13cqw 11cqw, 9cqw 14cqw, 17cqw 15cqw, 11cqw 8cqw;
+}
+.note[data-tex="linen"] {
+  background-image:
+    repeating-linear-gradient(color-mix(in srgb, var(--dark) 9%, transparent) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--dark) 9%, transparent) 0 1px, transparent 1px 3px);
+}
+.note[data-tex="music"] { background-image: repeating-linear-gradient(transparent 0 6cqw, var(--paper) 6cqw 6.01cqw, var(--paper) 14cqw), linear-gradient(color-mix(in srgb, var(--dark) 26%, transparent) 1px, transparent 1px); background-size: 100% 100%, 100% 1.5cqw; }
+
+/* ---- the big shape in bright ink ---- */
+.note-shape { position: absolute; inset: 0; overflow: clip; pointer-events: none; }
+.note-shape i {
+  position: absolute;
+  left: 29%; top: 26%; width: 76%; aspect-ratio: 1; /* the usual spot: right of centre, running off the edge */
+  background: var(--fill, var(--bright));
+  mask: var(--cut) center / contain no-repeat;
+  translate: calc(var(--shx) * 1cqw) calc(var(--shy) * 1cqw);
+  rotate: calc(var(--turn, 0deg) + var(--shr) * 1deg);
+  scale: calc(var(--shs) / 100);
+}
+.note-shape[data-fill="dots"] { --fill: radial-gradient(circle, var(--bright) 36%, transparent 40%) 0 0 / 3.2cqw 3.2cqw; }
+.note-shape[data-fill="lines"] { --fill: repeating-linear-gradient(-45deg, var(--bright) 0 1.2cqw, transparent 1.2cqw 2.4cqw); }
+.note-shape[data-fill="checks"] { --fill: conic-gradient(var(--bright) 25%, transparent 0 50%, var(--bright) 0 75%, transparent 0) 0 0 / 6cqw 6cqw; }
+[data-shape="none"] i { display: none; }
+[data-shape="sun"] i { left: 34%; top: 30%; width: 68%; border-radius: 50%; mask: none; }
+[data-shape="heart"] i { --cut: url("/pictures/heart.webp"); left: 27%; top: 24%; width: 82%; }
+[data-shape="star"] i { --cut: url("/pictures/star.webp"); --turn: 8deg; left: 27%; top: 24%; width: 82%; }
+[data-shape="cloud"] i { --cut: url("/pictures/cloud.webp"); left: 16%; top: 20%; width: 94%; }
+[data-shape="flower"] i { --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='26'/%3E%3Ccircle cx='50.0' cy='18.0' r='17.5'/%3E%3Ccircle cx='72.6' cy='27.4' r='17.5'/%3E%3Ccircle cx='82.0' cy='50.0' r='17.5'/%3E%3Ccircle cx='72.6' cy='72.6' r='17.5'/%3E%3Ccircle cx='50.0' cy='82.0' r='17.5'/%3E%3Ccircle cx='27.4' cy='72.6' r='17.5'/%3E%3Ccircle cx='18.0' cy='50.0' r='17.5'/%3E%3Ccircle cx='27.4' cy='27.4' r='17.5'/%3E%3C/svg%3E"); }
+[data-shape="burst"] i { --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50.0 0.0L56.6 8.5L65.5 2.4L69.1 12.6L79.4 9.5L79.7 20.3L90.5 20.6L87.4 30.9L97.6 34.5L91.5 43.4L100.0 50.0L91.5 56.6L97.6 65.5L87.4 69.1L90.5 79.4L79.7 79.7L79.4 90.5L69.1 87.4L65.5 97.6L56.6 91.5L50.0 100.0L43.4 91.5L34.5 97.6L30.9 87.4L20.6 90.5L20.3 79.7L9.5 79.4L12.6 69.1L2.4 65.5L8.5 56.6L0.0 50.0L8.5 43.4L2.4 34.5L12.6 30.9L9.5 20.6L20.3 20.3L20.6 9.5L30.9 12.6L34.5 2.4L43.4 8.5Z'/%3E%3C/svg%3E"); }
+[data-shape="blob"] i { --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M54 3C78 1 97 19 98 44c1 28-15 51-42 54C28 101 4 84 2 57 0 28 26 6 54 3Z'/%3E%3C/svg%3E"); }
+[data-shape="arch"] i { --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M8 100V50a42 42 0 0 1 84 0v50Z'/%3E%3C/svg%3E"); }
+[data-shape="half"] i { --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M0 75a50 50 0 0 1 100 0Z'/%3E%3C/svg%3E"); }
+[data-shape="diamond"] i { --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 0L92 50L50 100L8 50Z'/%3E%3C/svg%3E"); }
+[data-shape="rainbow"] i { --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23000' stroke-width='10'%3E%3Cpath d='M5 78a45 45 0 0 1 90 0M21 78a29 29 0 0 1 58 0M37 78a13 13 0 0 1 26 0'/%3E%3C/g%3E%3C/svg%3E"); }
+[data-shape="ring"] i { --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='40' fill='none' stroke='%23000' stroke-width='18'/%3E%3C/svg%3E"); }
+[data-shape="petals"] i { --cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 125'%3E%3Crect x='0' y='5' width='4' height='2' rx='.6' transform='rotate(101 0 5)'/%3E%3Crect x='10' y='0' width='4' height='2' rx='.6' transform='rotate(5 10 0)'/%3E%3Crect x='22' y='0' width='4' height='2' rx='.6' transform='rotate(56 22 0)'/%3E%3Crect x='32' y='2' width='4' height='2' rx='.6' transform='rotate(44 32 2)'/%3E%3Crect x='50' y='5' width='4' height='2' rx='.6' transform='rotate(66 50 5)'/%3E%3Crect x='72' y='2' width='4' height='2' rx='.6' transform='rotate(160 72 2)'/%3E%3Crect x='14' y='12' width='4' height='2' rx='.6' transform='rotate(171 14 12)'/%3E%3Crect x='21' y='11' width='4' height='2' rx='.6' transform='rotate(63 21 11)'/%3E%3Crect x='30' y='14' width='4' height='2' rx='.6' transform='rotate(76 30 14)'/%3E%3Crect x='42' y='14' width='4' height='2' rx='.6' transform='rotate(79 42 14)'/%3E%3Crect x='63' y='13' width='4' height='2' rx='.6' transform='rotate(153 63 13)'/%3E%3Crect x='73' y='11' width='4' height='2' rx='.6' transform='rotate(59 73 11)'/%3E%3Crect x='80' y='10' width='4' height='2' rx='.6' transform='rotate(11 80 10)'/%3E%3Crect x='92' y='14' width='4' height='2' rx='.6' transform='rotate(136 92 14)'/%3E%3Crect x='5' y='22' width='4' height='2' rx='.6' transform='rotate(37 5 22)'/%3E%3Crect x='23' y='21' width='4' height='2' rx='.6' transform='rotate(162 23 21)'/%3E%3Crect x='32' y='21' width='4' height='2' rx='.6' transform='rotate(91 32 21)'/%3E%3Crect x='44' y='22' width='4' height='2' rx='.6' transform='rotate(162 44 22)'/%3E%3Crect x='52' y='20' width='4' height='2' rx='.6' transform='rotate(15 52 20)'/%3E%3Crect x='62' y='24' width='4' height='2' rx='.6' transform='rotate(157 62 24)'/%3E%3Crect x='81' y='22' width='4' height='2' rx='.6' transform='rotate(117 81 22)'/%3E%3Crect x='92' y='25' width='4' height='2' rx='.6' transform='rotate(21 92 25)'/%3E%3Crect x='42' y='32' width='4' height='2' rx='.6' transform='rotate(39 42 32)'/%3E%3Crect x='64' y='35' width='4' height='2' rx='.6' transform='rotate(19 64 35)'/%3E%3Crect x='71' y='33' width='4' height='2' rx='.6' transform='rotate(74 71 33)'/%3E%3Crect x='83' y='34' width='4' height='2' rx='.6' transform='rotate(40 83 34)'/%3E%3Crect x='90' y='32' width='4' height='2' rx='.6' transform='rotate(11 90 32)'/%3E%3Crect x='2' y='42' width='4' height='2' rx='.6' transform='rotate(74 2 42)'/%3E%3Crect x='13' y='41' width='4' height='2' rx='.6' transform='rotate(108 13 41)'/%3E%3Crect x='30' y='40' width='4' height='2' rx='.6' transform='rotate(43 30 40)'/%3E%3Crect x='41' y='44' width='4' height='2' rx='.6' transform='rotate(10 41 44)'/%3E%3Crect x='54' y='41' width='4' height='2' rx='.6' transform='rotate(82 54 41)'/%3E%3Crect x='74' y='42' width='4' height='2' rx='.6' transform='rotate(104 74 42)'/%3E%3Crect x='81' y='43' width='4' height='2' rx='.6' transform='rotate(51 81 43)'/%3E%3Crect x='93' y='43' width='4' height='2' rx='.6' transform='rotate(9 93 43)'/%3E%3Crect x='3' y='51' width='4' height='2' rx='.6' transform='rotate(165 3 51)'/%3E%3Crect x='30' y='50' width='4' height='2' rx='.6' transform='rotate(65 30 50)'/%3E%3Crect x='44' y='51' width='4' height='2' rx='.6' transform='rotate(59 44 51)'/%3E%3Crect x='52' y='51' width='4' height='2' rx='.6' transform='rotate(83 52 51)'/%3E%3Crect x='62' y='54' width='4' height='2' rx='.6' transform='rotate(29 62 54)'/%3E%3Crect x='85' y='55' width='4' height='2' rx='.6' transform='rotate(10 85 55)'/%3E%3Crect x='90' y='53' width='4' height='2' rx='.6' transform='rotate(53 90 53)'/%3E%3Crect x='11' y='62' width='4' height='2' rx='.6' transform='rotate(75 11 62)'/%3E%3Crect x='25' y='62' width='4' height='2' rx='.6' transform='rotate(107 25 62)'/%3E%3Crect x='35' y='65' width='4' height='2' rx='.6' transform='rotate(68 35 65)'/%3E%3Crect x='43' y='63' width='4' height='2' rx='.6' transform='rotate(19 43 63)'/%3E%3Crect x='65' y='65' width='4' height='2' rx='.6' transform='rotate(48 65 65)'/%3E%3Crect x='74' y='61' width='4' height='2' rx='.6' transform='rotate(68 74 61)'/%3E%3Crect x='80' y='61' width='4' height='2' rx='.6' transform='rotate(176 80 61)'/%3E%3Crect x='94' y='63' width='4' height='2' rx='.6' transform='rotate(103 94 63)'/%3E%3Crect x='10' y='71' width='4' height='2' rx='.6' transform='rotate(40 10 71)'/%3E%3Crect x='22' y='70' width='4' height='2' rx='.6' transform='rotate(101 22 70)'/%3E%3Crect x='61' y='71' width='4' height='2' rx='.6' transform='rotate(171 61 71)'/%3E%3Crect x='74' y='73' width='4' height='2' rx='.6' transform='rotate(134 74 73)'/%3E%3Crect x='80' y='70' width='4' height='2' rx='.6' transform='rotate(178 80 70)'/%3E%3Crect x='93' y='74' width='4' height='2' rx='.6' transform='rotate(65 93 74)'/%3E%3Crect x='1' y='80' width='4' height='2' rx='.6' transform='rotate(92 1 80)'/%3E%3Crect x='14' y='80' width='4' height='2' rx='.6' transform='rotate(76 14 80)'/%3E%3Crect x='44' y='83' width='4' height='2' rx='.6' transform='rotate(97 44 83)'/%3E%3Crect x='52' y='83' width='4' height='2' rx='.6' transform='rotate(59 52 83)'/%3E%3Crect x='80' y='80' width='4' height='2' rx='.6' transform='rotate(158 80 80)'/%3E%3Crect x='3' y='93' width='4' height='2' rx='.6' transform='rotate(113 3 93)'/%3E%3Crect x='11' y='95' width='4' height='2' rx='.6' transform='rotate(77 11 95)'/%3E%3Crect x='30' y='94' width='4' height='2' rx='.6' transform='rotate(42 30 94)'/%3E%3Crect x='41' y='91' width='4' height='2' rx='.6' transform='rotate(38 41 91)'/%3E%3Crect x='52' y='92' width='4' height='2' rx='.6' transform='rotate(138 52 92)'/%3E%3Crect x='71' y='90' width='4' height='2' rx='.6' transform='rotate(165 71 90)'/%3E%3Crect x='84' y='90' width='4' height='2' rx='.6' transform='rotate(124 84 90)'/%3E%3Crect x='4' y='100' width='4' height='2' rx='.6' transform='rotate(133 4 100)'/%3E%3Crect x='12' y='102' width='4' height='2' rx='.6' transform='rotate(58 12 102)'/%3E%3Crect x='45' y='100' width='4' height='2' rx='.6' transform='rotate(156 45 100)'/%3E%3Crect x='63' y='104' width='4' height='2' rx='.6' transform='rotate(78 63 104)'/%3E%3Crect x='83' y='104' width='4' height='2' rx='.6' transform='rotate(158 83 104)'/%3E%3Crect x='91' y='102' width='4' height='2' rx='.6' transform='rotate(152 91 102)'/%3E%3Crect x='5' y='112' width='4' height='2' rx='.6' transform='rotate(34 5 112)'/%3E%3Crect x='14' y='111' width='4' height='2' rx='.6' transform='rotate(172 14 111)'/%3E%3Crect x='32' y='111' width='4' height='2' rx='.6' transform='rotate(147 32 111)'/%3E%3Crect x='50' y='110' width='4' height='2' rx='.6' transform='rotate(103 50 110)'/%3E%3Crect x='61' y='112' width='4' height='2' rx='.6' transform='rotate(167 61 112)'/%3E%3Crect x='71' y='112' width='4' height='2' rx='.6' transform='rotate(5 71 112)'/%3E%3Crect x='84' y='110' width='4' height='2' rx='.6' transform='rotate(91 84 110)'/%3E%3C/svg%3E"); inset: 0; width: auto; aspect-ratio: auto; }
+/* patterns run edge to edge and bring their own fill */
+[data-shape="stripes"] i, [data-shape="checks"] i, [data-shape="zigzag"] i, [data-shape="polka"] i { mask: none; left: -30%; width: 160%; aspect-ratio: auto; }
+[data-shape="stripes"] i { top: 42%; height: 34%; background: repeating-linear-gradient(-45deg, var(--bright) 0 4cqw, transparent 4cqw 8cqw); }
+[data-shape="checks"] i { top: 43%; height: 32cqw; background: conic-gradient(var(--bright) 25%, transparent 0 50%, var(--bright) 0 75%, transparent 0) 0 0 / 16cqw 16cqw; }
+[data-shape="zigzag"] i { top: 43%; height: 24cqw; background: conic-gradient(from -45deg at 50% 100%, var(--bright) 90deg, transparent 0) 0 0 / 8cqw 8cqw; }
+[data-shape="polka"] i { top: -10%; height: 120%; background: radial-gradient(circle, var(--bright) 26%, transparent 27.5%) 0 0 / 16cqw 16cqw, radial-gradient(circle, var(--bright) 26%, transparent 27.5%) 8cqw 8cqw / 16cqw 16cqw; }
+[data-shape="hill"] i { mask: none; --turn: -7deg; left: -6%; width: 112%; top: 46%; height: 26%; aspect-ratio: auto; border-radius: 50% 50% 46% 54% / 62% 38% 60% 40%; }
+
+/* ---- words ---- */
+.note-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 5cqw;
+  padding: 7cqw 7cqw 6.5cqw;
+  pointer-events: none; /* pictures sit underneath and still need to be picked up */
+}
+.note[data-layout="flip"] .note-body { flex-direction: column-reverse; }
+.note[data-layout="high"] .note-body { justify-content: flex-start; }
+.note[data-layout="mid"] .note-body { justify-content: center; }
+.note[data-layout="low"] .note-body { justify-content: flex-end; }
+.note-head {
+  margin: 0;
+  font-family: var(--head-font, var(--font-head));
+  font-size: calc(var(--head-size) * 1cqw);
+  line-height: var(--head-lead);
+  letter-spacing: var(--track);
+  overflow-wrap: anywhere;
+}
+.note-head .ink-a { display: block; width: fit-content; color: var(--bright); text-shadow: var(--edge); rotate: -3deg; margin-top: 0.05em; }
+.note-words {
+  font-family: var(--note-font);
+  font-weight: 700;
+  font-size: calc(3.7cqw * var(--note-scale));
+  line-height: var(--lead);
+  overflow-wrap: anywhere;
+}
+.note-copy { position: relative; }
+.knock {
+  position: absolute;
+  inset: 0;
+  color: var(--mixed);
+  -webkit-text-stroke: 1.5cqw var(--mixed);
+  stroke-linejoin: round;
+  mix-blend-mode: lighten; /* clears dark ink, leaves bright ink and paper as they are */
+}
+.note[data-layer="a"] .note-head { text-shadow: none; --edge: none; }
+.note[data-layer="a"] .knock { visibility: hidden; }
+.note[data-layer="b"] .knock { color: var(--paper); -webkit-text-stroke-color: var(--paper); }
+.note-words p { margin: 0 0 0.6em; }
+.note-words .note-from { margin: 0; }
+.note[data-align="center"] { text-align: center; }
+.note[data-align="center"] .note-head .ink-a { margin-inline: auto; }
+.note[data-align="right"] { text-align: right; }
+.note[data-align="right"] .note-head .ink-a { margin-left: auto; }
+
+/* ---- borders, printed too ---- */
+.note[data-border="airmail"] {
+  border: 2cqw solid transparent;
+  border-image: repeating-linear-gradient(-45deg, var(--bright) 0 3cqw, var(--paper) 3cqw 4.5cqw, var(--dark) 4.5cqw 7.5cqw, var(--paper) 7.5cqw 9cqw) 24;
+  background-clip: padding-box;
+}
+.note[data-border="scallop"]::after {
+  content: "";
+  position: absolute;
+  inset: -1.8cqw;
+  padding: 1.8cqw;
+  pointer-events: none;
+  background: radial-gradient(circle closest-side, var(--paper) 97%, transparent) 0 0 / 3.6cqw 3.6cqw round;
+  /* only the ring outside the paper, so the texture stays visible */
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.note:is([data-border="double"], [data-border="stitch"], [data-border="beads"], [data-border="corners"]) .note-body::before {
+  content: "";
+  position: absolute;
+  inset: 2.6cqw;
+  pointer-events: none;
+  border: 0.8cqw double var(--dark);
+}
+.note[data-border="stitch"] .note-body::before { border: 0.45cqw dashed var(--dark); }
+.note[data-border="beads"] .note-body::before { border: 1.1cqw dotted var(--bright); }
+.note[data-border="corners"] .note-body::before {
+  border: 0;
+  background:
+    linear-gradient(var(--dark) 0 0) 0 0 / 8cqw 0.7cqw, linear-gradient(var(--dark) 0 0) 0 0 / 0.7cqw 8cqw,
+    linear-gradient(var(--dark) 0 0) 100% 0 / 8cqw 0.7cqw, linear-gradient(var(--dark) 0 0) 100% 0 / 0.7cqw 8cqw,
+    linear-gradient(var(--dark) 0 0) 0 100% / 8cqw 0.7cqw, linear-gradient(var(--dark) 0 0) 0 100% / 0.7cqw 8cqw,
+    linear-gradient(var(--dark) 0 0) 100% 100% / 8cqw 0.7cqw, linear-gradient(var(--dark) 0 0) 100% 100% / 0.7cqw 8cqw;
+  background-repeat: no-repeat;
+}
+.note[data-border="frame"] { border: 3cqw solid var(--bright); }
+.note:is([data-border="gingham"], [data-border="zig"])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 4cqw;
+  pointer-events: none;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.note[data-border="gingham"]::after {
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--bright) 55%, transparent) 50%, transparent 0) 0 0 / 2cqw 2cqw,
+    linear-gradient(color-mix(in srgb, var(--bright) 55%, transparent) 50%, transparent 0) 0 0 / 2cqw 2cqw;
+}
+.note[data-border="zig"]::after {
+  padding: 2.5cqw;
+  background: conic-gradient(from 135deg at 50% 0, var(--dark) 90deg, transparent 0) 0 0 / 2.5cqw 2.5cqw round;
+}
+
+/* snap grid shown while placing */
+.note[data-grid="on"] .note-body::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(color-mix(in srgb, var(--dark) 45%, transparent) 1.4px, transparent 1.8px) 2.5% 2% / 5% 4%;
+}
+
+/* ---- pictures ---- */
+.pic { position: absolute; touch-action: none; mix-blend-mode: multiply; }
+.pic-cut { mix-blend-mode: normal; }
+.print { position: relative; display: block; aspect-ratio: 1; }
+.print > i { position: absolute; inset: 0; mask: var(--src) center / contain no-repeat; }
+.print > .ink-a { background: var(--bright); }
+.print > .ink-b { background: var(--dark); }
+.print.is-flipped { scale: -1 1; }
+/* cut-out: a paper margin that hides the ink underneath */
+.backing { position: absolute; inset: 0; filter: drop-shadow(0.9cqw 0 0 var(--paper)) drop-shadow(-0.9cqw 0 0 var(--paper)) drop-shadow(0 0.9cqw 0 var(--paper)) drop-shadow(0 -0.9cqw 0 var(--paper)); }
+.backing i { position: absolute; inset: 0; background: var(--paper); mask: var(--src) center / contain no-repeat; }
