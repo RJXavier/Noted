@@ -1,12 +1,13 @@
 "use client";
 
-import { CSSProperties, PointerEvent as RPointerEvent, forwardRef } from "react";
+import { CSSProperties, PointerEvent as RPointerEvent, ReactNode, forwardRef } from "react";
 import { FONTS, HEADS, LEADS, Note, Pic, SIZES, brightOf, darkOf, find, headLead, headSize, headline, lightness, paperOf } from "@/lib/note";
 import { getSticker, plateUrl, stickerUrl } from "@/lib/stickers";
 
 type Props = {
   note: Note;
   layer?: "a" | "b"; // print only the bright (a) or dark (b) ink
+  part?: "front" | "inside"; // for the fold-up card: everything but the message, or only the message
   editable?: boolean;
   selected?: number | null;
   landing?: number | null;
@@ -14,6 +15,8 @@ type Props = {
   onPicPointerDown?: (i: number, e: RPointerEvent<HTMLDivElement>) => void;
   onPicPick?: (i: number) => void;
   onBackgroundPointerDown?: () => void;
+  typing?: ReactNode; // the message box laid over the printed words
+  onWords?: (what: "head" | "msg") => void; // the writer pressed some words
 };
 
 export const inkVars = (n: Note) => ({
@@ -47,7 +50,7 @@ export function noteStyle(n: Note): CSSProperties {
 }
 
 export const NoteCard = forwardRef<HTMLDivElement, Props>(function NoteCard(
-  { note, layer, editable, selected, landing, showGrid, onPicPointerDown, onPicPick, onBackgroundPointerDown },
+  { note, layer, part, editable, selected, landing, showGrid, onPicPointerDown, onPicPick, onBackgroundPointerDown, typing, onWords },
   ref,
 ) {
   const paras = note.msg.trim() ? note.msg.split(/\n{2,}/) : [];
@@ -60,7 +63,8 @@ export const NoteCard = forwardRef<HTMLDivElement, Props>(function NoteCard(
             {p.split("\n").map((line, j) => (
               <span key={j}>
                 {j > 0 && <br />}
-                {line}
+                {/* while typing, a new line takes up room before it has words */}
+                {line || (editable && i === paras.length - 1 ? "\u200b" : "")}
               </span>
             ))}
           </p>
@@ -78,6 +82,7 @@ export const NoteCard = forwardRef<HTMLDivElement, Props>(function NoteCard(
       ref={ref}
       className="note"
       data-layer={layer}
+      data-part={part}
       data-paper={note.paper}
       data-tex={note.tex}
       data-border={note.border}
@@ -88,6 +93,15 @@ export const NoteCard = forwardRef<HTMLDivElement, Props>(function NoteCard(
       onPointerDown={(e) => {
         if (!(e.target as HTMLElement).closest(".pic")) onBackgroundPointerDown?.();
       }}
+      onClick={onWords && ((e) => {
+        if ((e.target as HTMLElement).closest(".pic, .typing")) return;
+        const on = (q: string) => {
+          const b = e.currentTarget.querySelector(q)!.getBoundingClientRect();
+          return e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom;
+        };
+        if (on(".note-copy")) onWords("msg");
+        else if (on(".note-head")) onWords("head");
+      })}
     >
       <div className="note-shape ink-a" data-shape={note.shape} data-fill={note.fill} aria-hidden="true"><i /></div>
       {note.pics.map((p, i) => (
@@ -115,6 +129,7 @@ export const NoteCard = forwardRef<HTMLDivElement, Props>(function NoteCard(
           {/* same words with a fat outline: lifts the dark dots off around each letter so the message stays readable */}
           <div className="note-words knock" aria-hidden="true">{words}</div>
           <div className="note-words ink-b">{words}</div>
+          {typing}
         </div>
       </div>
     </div>

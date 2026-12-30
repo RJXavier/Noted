@@ -3,48 +3,54 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   ALIGNS, BORDERS, BRIGHTS, DARKS, DEFAULT_NOTE, DOTS, EFFECTS, FILLS, FONTS, HEADS, HEAD_INKS, HEAD_SIZES, Hex, LAYOUTS, LEADS,
-  MAX_HEAD, MAX_MSG, MAX_PICS, Note, OCCASIONS, OPENINGS, PAPERS, Pic, SHAPES, SIZES, TEXTURES,
-  brightOf, darkOf, editKey, encodeNote, find, headline, paperOf,
+  MAX_HEAD, MAX_MSG, MAX_PICS, Note, OCCASIONS, OPENINGS, PAPERS, Pic, SHAPES, SIZES, TEXTURES, WAYS,
+  brightOf, darkOf, decodeNote, editKey, encodeNote, headline, opensAt, paperOf,
 } from "@/lib/note";
 import { CATEGORIES, Category, STICKERS, getSticker, isSticker } from "@/lib/stickers";
 import { DESIGNS, Look, MOODS, newInks, surprise } from "@/lib/designs";
 import { NoteCard, Print, inkVars } from "./NoteCard";
 import { KeepButtons } from "./KeepButtons";
+import { QrCode } from "./QrCode";
+import { TypeOn } from "./TypeOn";
+import { Saved, loadNotes, newId, removeNote, replyTo, saveNote } from "@/lib/shelf";
 
 const TABS = [
+  { id: "words", label: "Words" },
   { id: "looks", label: "Designs" },
   { id: "inks", label: "Inks" },
   { id: "pics", label: "Pictures" },
   { id: "shapes", label: "Shapes" },
   { id: "paper", label: "Paper" },
+  { id: "type", label: "Lettering" },
   { id: "layout", label: "Layout" },
-  { id: "head", label: "Headline" },
-  { id: "type", label: "Message" },
   { id: "open", label: "Opening" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
 const STARTERS: Record<string, string[]> = {
-  love: ["I don't say it enough, but…", "The best part of my day is…", "I still remember the moment I knew…"],
-  thanks: ["I never properly thanked you for…", "You probably don't know this, but you helped me…", "Because of you, I…"],
-  birthday: ["Another year of you being wonderful.", "My wish for you this year is…", "Here's to the year ahead, and to…"],
-  thinking: ["I've been thinking about you and wanted you to know…", "Whatever you're carrying right now…", "No need to reply. I just wanted to say…"],
-  sorry: ["I've been thinking about what happened, and…", "You deserved better from me when…", "I'm sorry. I want to make it right by…"],
-  congrats: ["I knew you could do it.", "All that work paid off:", "I'm so proud of you for…"],
-  anniv: ["All these years, and I'd still pick you.", "My favourite memory of us is…", "Here's to every ordinary day since…"],
-  missyou: ["It's too quiet here without you.", "I keep saving things up to tell you.", "The first thing we're doing when you're back is…"],
-  getwell: ["Rest as long as you need.", "Everyone's asking after you.", "Doctor's orders from me:"],
-  luck: ["You've done the hard part already.", "Whatever happens, I'm proud of you.", "Go and show them."],
-  wedding: ["I've never seen you two look happier.", "My one piece of advice for you both:", "Thank you for letting me be there when…"],
-  baby: ["We couldn't wait to meet you.", "You already have your parents wrapped around your finger.", "One day I'll tell you about…"],
-  home: ["May the boiler behave and the neighbours be kind.", "First thing to do in the new place:", "I can already picture you there."],
-  bye: ["It won't be the same without you.", "Promise you'll send news.", "Before you go, I wanted to say…"],
-  holiday: ["Eat well, nap often, and leave the dishes.", "I hope this season is gentle with you.", "Save me a seat for…"],
-  newyear: ["Here's to a kinder year.", "This year, I hope you…", "Best thing about last year? You."],
-  just: ["No reason, really. I just wanted to say…", "Something reminded me of you today:", "Quick reminder that you are…"],
+  love: ["I don't say it enough, but…", "I still think about the day we…", "You do this thing where you…"],
+  thanks: ["I never properly thanked you for…", "You probably don't know this, but you helped me when…", "I couldn't have done it without your…"],
+  birthday: ["Cake is on me this year.", "I still laugh about your birthday when…", "I got you something. You'll have to wait until…"],
+  thinking: ["No need to reply. I just wanted to say…", "I walked past our old place and…", "I heard about what happened, and…"],
+  sorry: ["I was wrong about…", "I should have told you that…", "I'm sorry I missed…"],
+  congrats: ["I knew you'd get it.", "I told everyone at work about…", "Drinks are on me when…"],
+  anniv: ["I'd still pick you.", "Do you remember when we…", "Same restaurant as last year?"],
+  missyou: ["I keep saving things up to tell you.", "The first thing we're doing when you're back is…", "Your chair is still where you left it."],
+  getwell: ["Everyone's asking after you.", "I'm bringing soup on…", "Don't even think about work until…"],
+  luck: ["You've done the hard part already.", "Ring me the second it's over.", "I'll be thinking of you at…"],
+  wedding: ["I cried before you even got to the front.", "My one piece of advice for you both:", "Thank you for letting me be there when…"],
+  baby: ["We couldn't wait to meet you.", "You have your mum's…", "One day I'll tell you about…"],
+  home: ["I'm coming to help you unpack on…", "First thing to do in the new place:", "Which room is mine?"],
+  bye: ["Work won't be the same without you.", "Send me your new address.", "Before you go, I wanted to say…"],
+  holiday: ["Save me a seat for…", "I'm bringing the pudding.", "I wish I could be there for…"],
+  newyear: ["This year we're finally going to…", "The best thing about last year was…", "Let's see more of each other. How about…"],
+  just: ["I just wanted to say…", "Something reminded me of you today:", "Do you remember when…"],
 };
 
-const DRAFT_KEY = "little-notes:draft";
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 export default function Editor() {
@@ -59,37 +65,84 @@ export default function Editor() {
   const [link, setLink] = useState("");
   const [copied, setCopied] = useState(false);
   const [starter, setStarter] = useState(0);
-  const [asked, setAsked] = useState(false); // Print was pressed before the note was finished
+  const [asked, setAsked] = useState(false); // Send was pressed before the note was finished
   const noteRef = useRef<HTMLDivElement>(null);
-  const loaded = useRef(false);
+  const id = useRef("");
+  const stored = useRef<Note>(DEFAULT_NOTE); // what this browser already has, so opening a note doesn't count as changing it
+  const [shelf, setShelf] = useState<Saved[] | null>(null); // the list of kept notes, while it's open
+  const [binned, setBinned] = useState<Saved | null>(null);
+  const [unsaved, setUnsaved] = useState(false);
+  const warned = useRef(false);
   const current = useRef(note);
   const [past, setPast] = useState<Note[]>([]);
   const lastEdit = useRef({ key: "", at: 0 });
   const undoRef = useRef<HTMLButtonElement>(null);
   const pickedRef = useRef<HTMLDivElement>(null);
-  const wordsRef = useRef<HTMLDivElement>(null);
+  const shopRef = useRef<HTMLElement>(null);
+  const [onNote, setOnNote] = useState(false); // is there room to type on the note itself? If not, there is a box for it
   const readyRef = useRef<HTMLDivElement>(null);
+  const shelfRef = useRef<HTMLDivElement>(null);
 
-  // per-viewer draft, so a refresh doesn't lose words
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(DRAFT_KEY);
-      if (raw) {
-        const d = JSON.parse(raw);
-        // a draft from before two inks keeps its words and takes the new look
-        current.current = d.bright
-          ? { ...DEFAULT_NOTE, ...d, pics: (d.pics ?? []).filter((p: Pic) => isSticker(p.id)) }
-          : { ...DEFAULT_NOTE, to: d.to ?? "", msg: d.msg ?? "", from: d.from ?? "", occ: find(OCCASIONS, d.occ).id };
-        setNote(current.current);
-      }
-    } catch {}
-    loaded.current = true;
+    const wide = window.matchMedia("(min-width: 1121px)");
+    const probe = document.createElement("div");
+    try { probe.contentEditable = "plaintext-only"; } catch {}
+    const look = () => setOnNote(wide.matches && probe.contentEditable === "plaintext-only");
+    look();
+    wide.addEventListener("change", look);
+    return () => wide.removeEventListener("change", look);
   }, []);
-  useEffect(() => {
-    if (!loaded.current) return;
-    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(note)); } catch {}
+
+  const show = (t: Tab) => { setTab(t); setShelf(null); setLink(""); if (t !== "pics") setSel(null); };
+  const write = (what: "head" | "msg") => {
+    const typing = what === "msg" && onNote;
+    if (!typing) show("words");
+    window.setTimeout(() => {
+      const el = shopRef.current?.querySelector<HTMLElement>(typing ? ".typing" : `[name=${what}]`);
+      el?.focus();
+      if (typing && el) window.getSelection()?.selectAllChildren(el);
+      if (typing) window.getSelection()?.collapseToEnd();
+    });
+  };
+
+  const openNote = useCallback((s: Saved) => {
+    id.current = s.id;
+    stored.current = current.current = s.note;
+    lastEdit.current = { key: "", at: 0 };
+    setNote(s.note);
+    setPast([]);
+    setSel(null);
     setLink("");
+    setShelf(null);
+  }, []);
+  const startNote = useCallback(() => openNote({ id: newId(), at: 0, note: DEFAULT_NOTE }), [openNote]);
+
+  // pick up where they left off, or start the reply they asked for
+  useEffect(() => {
+    const got = window.location.hash.startsWith("#reply-") && decodeNote(window.location.hash.slice(7), isSticker);
+    if (got) {
+      saveNote({ id: newId(), at: Date.now(), note: replyTo(got) });
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+    const [newest] = loadNotes();
+    if (newest) openNote(newest);
+    else startNote();
+  }, [openNote, startNote]);
+  useEffect(() => {
+    if (note === stored.current) return;
+    stored.current = note;
+    const failed = !saveNote({ id: id.current, at: Date.now(), note });
+    // a second redraw per letter makes React give up during fast typing, so only when the answer changes
+    if (failed !== warned.current) setUnsaved((warned.current = failed));
   }, [note]);
+
+  const bin = (s: Saved) => {
+    removeNote(s.id);
+    setBinned(s);
+    const left = loadNotes();
+    if (s.id === id.current) startNote(); // closes the list, so put it back
+    setShelf(left);
+  };
 
   // every change to the note goes through here so it can be undone
   const edit = useCallback((change: (n: Note) => Note) => {
@@ -98,10 +151,13 @@ export default function Editor() {
     const key = editKey(prev, next);
     if (key === null) return;
     const now = Date.now();
-    if (!key || key !== lastEdit.current.key || now - lastEdit.current.at > 800) setPast((p) => [...p.slice(-49), prev]);
+    const fresh = !key || key !== lastEdit.current.key || now - lastEdit.current.at > 800;
+    // fast typing is still undone a few words at a time, never a whole message at once
+    setPast((p) => (fresh || Math.abs(next.msg.length - (p.at(-1)?.msg.length ?? 0)) > 20 ? [...p.slice(-99), prev] : p));
     lastEdit.current = { key, at: now };
     current.current = next;
     setNote(next);
+    setLink("");
   }, []);
   const undo = useCallback(() => {
     const prev = past.at(-1);
@@ -110,6 +166,7 @@ export default function Editor() {
     lastEdit.current = { key: "", at: 0 };
     current.current = prev;
     setNote(prev);
+    setLink("");
     setSel(null);
   }, [past]);
 
@@ -157,8 +214,8 @@ export default function Editor() {
     setSel(note.pics.length);
   };
   const pickPic = (i: number) => {
+    show("pics");
     setSel(i);
-    setTab("pics");
     window.setTimeout(() => pickedRef.current?.focus());
   };
   const putDown = () => {
@@ -180,8 +237,9 @@ export default function Editor() {
   const onPicPointerDown = (i: number, e: React.PointerEvent<HTMLDivElement>) => {
     e.preventDefault();
     e.stopPropagation();
+    (document.activeElement as HTMLElement | null)?.blur(); // so the arrow keys move the picture
+    show("pics");
     setSel(i);
-    setTab("pics");
     const box = noteRef.current?.getBoundingClientRect();
     if (!box) return;
     const el = e.currentTarget;
@@ -210,7 +268,7 @@ export default function Editor() {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (t instanceof Element && t.closest("input, textarea, select")) return;
+      if (t instanceof Element && t.closest("input, textarea, select, [contenteditable]")) return;
       const p = note.pics[sel];
       if (!p) return;
       const step = e.shiftKey ? 5 : 1;
@@ -246,19 +304,22 @@ export default function Editor() {
   // ---- send ----
   const ready = note.to.trim() && note.msg.trim() && note.from.trim();
   const missing = [!note.to.trim() && "who it's for", !note.msg.trim() && "a message", !note.from.trim() && "your name"].filter(Boolean);
+  const linkFor = (n: Note) => {
+    const url = new URL("n/", window.location.href);
+    url.hash = encodeNote(n);
+    return url.href;
+  };
+  const peek = link && linkFor({ ...note, on: "" }); // the same note without its date
   const seal = () => {
     if (!ready) {
       setAsked(true);
-      const first = !note.to.trim() ? "to" : !note.msg.trim() ? "msg" : "from";
-      wordsRef.current?.querySelector<HTMLElement>(`[name=${first}]`)?.focus();
+      if (note.to.trim() && !note.msg.trim()) write("msg");
+      else shopRef.current?.querySelector<HTMLElement>(`[name=${note.to.trim() ? "from" : "to"}]`)?.focus();
       return;
     }
-    const url = new URL("n/", window.location.href);
-    url.hash = encodeNote(note);
     setAsked(false);
     setSel(null);
-   
-    setLink(url.href);
+    setLink(linkFor(note));
     setCopied(false);
     window.setTimeout(() => readyRef.current?.focus());
   };
@@ -285,7 +346,7 @@ export default function Editor() {
   const calm = useDeferredValue(note); // the design previews catch up after typing
 
   // a row of choices; the pressed one is filled with ink
-  const options = <K extends "tex" | "border" | "size" | "align" | "open" | "shape" | "fill" | "dots" | "hsize" | "hink" | "layout" | "lead">(k: K, list: readonly { id: Note[K]; label: string }[]) => (
+  const options = <K extends "how" | "tex" | "border" | "size" | "align" | "open" | "shape" | "fill" | "dots" | "hsize" | "hink" | "layout" | "lead">(k: K, list: readonly { id: Note[K]; label: string }[]) => (
     <div className="chips">
       {list.map((x) => (
         <button key={x.id} type="button" className="chip" aria-pressed={note[k] === x.id} onClick={() => set(k, x.id)}>{x.label}</button>
@@ -314,38 +375,23 @@ export default function Editor() {
   );
 
   return (
-    <main className="shop" style={inkVars(note)}>
-      <section className="col words" aria-label="Write your note" ref={wordsRef}>
-        <h1 className="logo">Little <span>Notes</span></h1>
-        <div className="row">
-          <label className="field"><span>To</span>
-            <input name="to" value={note.to} maxLength={60} placeholder="Nan" autoComplete="off" onChange={(e) => set("to", e.target.value)} />
-          </label>
-          <label className="field"><span>From</span>
-            <input name="from" value={note.from} maxLength={60} placeholder="Your name" autoComplete="off" onChange={(e) => set("from", e.target.value)} />
-          </label>
-        </div>
-        <label className="field"><span>What&apos;s it for?</span>
-          <select value={note.occ} onChange={(e) => set("occ", e.target.value as Note["occ"])}>
+    <main className="shop" style={inkVars(note)} ref={shopRef}>
+      <header className="top">
+        <h1 className="logo">Noted</h1>
+        <p className="say">
+          <select value={note.occ} aria-label="What's it for?" onChange={(e) => set("occ", e.target.value as Note["occ"])}>
             {OCCASIONS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
           </select>
-        </label>
-        <label className="field"><span>Headline</span>
-          <input name="head" value={note.head} maxLength={MAX_HEAD} placeholder={`${auto.dark} ${auto.bright}`} autoComplete="off" onChange={(e) => set("head", e.target.value)} />
-        </label>
-        <div className="field">
-          <label htmlFor="msg">Message</label>
-          <textarea id="msg" name="msg" value={note.msg} maxLength={MAX_MSG} placeholder="Say it how you'd say it." onChange={(e) => set("msg", e.target.value)} />
-          <p className="under"><button type="button" className="link" onClick={starterLine}>Give me a first line</button><span>{note.msg.length}/{MAX_MSG}</span></p>
-        </div>
-        <label className="field"><span>Sign-off</span>
-          <input name="sign" value={note.sign} maxLength={MAX_HEAD} placeholder="All my love," autoComplete="off" onChange={(e) => set("sign", e.target.value)} />
-        </label>
-        <div className="plates" aria-hidden="true">
-          <figure><div inert><NoteCard note={note} layer="a" /></div><figcaption>{bright.label} layer</figcaption></figure>
-          <figure><div inert><NoteCard note={note} layer="b" /></div><figcaption>{dark.label} layer</figcaption></figure>
-        </div>
-      </section>
+          <label>for <input name="to" value={note.to} maxLength={60} size={Math.max(5, note.to.length)} placeholder="Nan" autoComplete="off" aria-label="Who it's for" onChange={(e) => set("to", e.target.value)} /></label>
+          <label>from <input name="from" value={note.from} maxLength={60} size={Math.max(8, note.from.length)} placeholder="your name" autoComplete="off" aria-label="Your name" onChange={(e) => set("from", e.target.value)} /></label>
+        </p>
+      </header>
+
+      <div className="tools" role="tablist" aria-label="Design">
+        {TABS.map((x) => (
+          <button key={x.id} id={`tab-${x.id}`} role="tab" type="button" aria-selected={!shelf && !link && tab === x.id} aria-controls="panel" onClick={() => show(x.id)}>{x.label}</button>
+        ))}
+      </div>
 
       <section className="bed" aria-label="Your note"
         onDragOver={(e) => { if (e.dataTransfer.types.includes("text/sticker")) e.preventDefault(); }}
@@ -361,32 +407,73 @@ export default function Editor() {
             onPicPick={pickPic}
             landing={justAdded}
             onBackgroundPointerDown={() => setSel(null)}
+            onWords={write}
+            typing={onNote && <TypeOn value={note.msg} max={MAX_MSG} onChange={(v) => set("msg", v)} />}
           />
         </div>
       </section>
 
-      <section className="col press" aria-label="Design and print">
-        {link ? (
+      <section className="strip" aria-label="Choices">
+        <div className="strip-top">
+          <button type="button" className="link" aria-pressed={!!shelf} onClick={() => { setBinned(null); setShelf(shelf ? null : loadNotes()); window.setTimeout(() => shelfRef.current?.focus()); }}>My notes</button>
+          <button ref={undoRef} type="button" className="link" onClick={undo} disabled={!past.length} title="Undo (Ctrl+Z)">Undo</button>
+        </div>
+        {shelf ? (
+          <div className="shelf" ref={shelfRef} tabIndex={-1} role="group" aria-label="My notes">
+            <div className="picked-head"><h2>My notes</h2><button type="button" className="btn" onClick={() => setShelf(null)}>Close</button></div>
+            <button type="button" className="btn btn-ink" onClick={startNote}>New note</button>
+            {binned && <p role="status">Deleted. <button type="button" className="link" onClick={() => { saveNote(binned); setBinned(null); setShelf(loadNotes()); }}>Put it back</button></p>}
+            {!shelf.length && <p>Notes you write are kept here, in this browser only.</p>}
+            <ul>
+              {shelf.map((s) => (
+                <li key={s.id}>
+                  <div inert><NoteCard note={s.note} /></div>
+                  <div>
+                    <strong>{headline(s.note).dark} {headline(s.note).bright}</strong>
+                    <span>{s.id === id.current ? "Open now" : new Date(s.at).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}</span>
+                    <div className="chips">
+                      <button type="button" className="link" onClick={() => openNote(s)}>Open</button>
+                      <button type="button" className="link" onClick={() => { const copy = { id: newId(), at: Date.now(), note: { ...s.note, on: "" } }; saveNote(copy); openNote(copy); }}>Copy</button>
+                      <button type="button" className="link" onClick={() => bin(s)}>Delete</button>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : link ? (
           <div className="ready" ref={readyRef} tabIndex={-1} role="group" aria-label="Your note is ready">
-            <h2>Hot off the press</h2>
+            <h2>Your link is ready</h2>
             <p>Send this link to {note.to}. Anyone who has it can read the note, and it can&apos;t be changed once sent.</p>
             <input readOnly value={link} onFocus={(e) => e.target.select()} aria-label="Your note's link" />
             <button type="button" className="go" onClick={copy}>{copied ? "Copied" : "Copy link"}</button>
             <div className="row">
-              <a className="btn" href={link} target="_blank" rel="noopener">See it open</a>
+              <a className="btn" href={peek} target="_blank" rel="noopener">See it open</a>
               {canShare && <button type="button" className="btn" onClick={() => navigator.share({ title: `A note for ${note.to}`, url: link }).catch(() => {})}>Share</button>}
             </div>
+            {note.on && <p>{note.to} can open it from {opensAt(note.on)?.toLocaleDateString(undefined, { day: "numeric", month: "long" })}. &quot;See it open&quot; skips the wait for you.</p>}
+            <QrCode url={link} to={note.to} />
             <button type="button" className="link" onClick={() => setLink("")}>Keep designing</button>
           </div>
         ) : (
-          <>
-            <div className="tabs" role="tablist" aria-label="Design">
-              {TABS.map((t) => (
-                <button key={t.id} id={`tab-${t.id}`} role="tab" type="button" aria-selected={tab === t.id} aria-controls="panel" onClick={() => { setTab(t.id); if (t.id !== "pics") setSel(null); }}>{t.label}</button>
-              ))}
-            </div>
-
             <div className="panel" id="panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+              {tab === "words" && (
+                <>
+                  <label className="field"><span>Headline</span>
+                    <input name="head" value={note.head} maxLength={MAX_HEAD} placeholder={`${auto.dark} ${auto.bright}`} autoComplete="off" onChange={(e) => set("head", e.target.value)} />
+                  </label>
+                  <div className="field">
+                    <label htmlFor="msg">Message</label>
+                    {onNote ? <p id="msg">Type it straight onto the note.</p>
+                      : <textarea id="msg" name="msg" value={note.msg} maxLength={MAX_MSG} placeholder="Write your message here" onChange={(e) => set("msg", e.target.value)} />}
+                    <p className="under"><button type="button" className="link" onClick={starterLine}>Give me a first line</button><span>{note.msg.length}/{MAX_MSG}</span></p>
+                  </div>
+                  <label className="field"><span>Sign-off</span>
+                    <input name="sign" value={note.sign} maxLength={MAX_HEAD} placeholder="All my love," autoComplete="off" onChange={(e) => set("sign", e.target.value)} />
+                  </label>
+                </>
+              )}
+
               {tab === "looks" && (
                 <>
                   <div className="grid2">
@@ -411,21 +498,18 @@ export default function Editor() {
 
               {tab === "inks" && (
                 <>
-                  <div className="row">
-                    {([["bright", "Bright ink", BRIGHTS], ["dark", "Dark ink", DARKS]] as const).map(([k, label, list]) => (
-                      <fieldset key={k}>
-                        <legend>{label}</legend>
+                  {([["bright", "Bright ink", BRIGHTS, bright], ["dark", "Dark ink", DARKS, dark]] as const).map(([k, label, list, now]) => (
+                    <fieldset key={k}>
+                      <legend>{label}: {note[k][0] === "#" ? "your own" : now.label.toLowerCase()}</legend>
+                      <div className="inks">
                         {list.map((x) => (
-                          <button key={x.id} type="button" className="drum" aria-pressed={note[k] === x.id} onClick={() => edit((n) => ({ ...n, [k]: x.id }))}>
-                            <i style={{ backgroundColor: x.color }} />{x.label}
-                          </button>
+                          <button key={x.id} type="button" aria-label={x.label} title={x.label} aria-pressed={note[k] === x.id} onClick={() => edit((n) => ({ ...n, [k]: x.id }))}><i style={{ backgroundColor: x.color }} /></button>
                         ))}
-                        <label className="drum" data-on={note[k][0] === "#" || undefined}>{mixOwn(k, k === "bright" ? bright.color : dark.color)}</label>
-                      </fieldset>
-                    ))}
-                  </div>
-                  <div className="mix" aria-hidden="true"><i /><i /></div>
-                  <label className="block"><span>Wobble</span><small>How far the two layers slip apart</small>
+                      </div>
+                      <label className="mix" data-on={note[k][0] === "#" || undefined}>{mixOwn(k, now.color)}</label>
+                    </fieldset>
+                  ))}
+                  <label className="block"><span>Wobble</span><small>How far apart the two inks print</small>
                     <input type="range" min={0} max={10} value={note.slip} onChange={(e) => set("slip", +e.target.value)} />
                   </label>
                   <fieldset><legend>Picture print</legend>{options("dots", DOTS)}</fieldset>
@@ -531,43 +615,36 @@ export default function Editor() {
                 </>
               )}
 
-              {tab === "head" && (
-                <>
-                  <fieldset><legend>Headline lettering</legend>{faces("hfont", HEADS)}</fieldset>
-                  <fieldset><legend>Size</legend>{options("hsize", HEAD_SIZES)}</fieldset>
-                  <fieldset><legend>Ink</legend>{options("hink", HEAD_INKS)}</fieldset>
-                </>
-              )}
-
               {tab === "type" && (
                 <>
-                  <fieldset><legend>Message lettering</legend>{faces("font", FONTS)}</fieldset>
-                  <fieldset><legend>Size</legend>{options("size", SIZES)}</fieldset>
+                  <fieldset><legend>Headline</legend>{faces("hfont", HEADS)}</fieldset>
+                  <fieldset><legend>Headline size</legend>{options("hsize", HEAD_SIZES)}</fieldset>
+                  <fieldset><legend>Headline ink</legend>{options("hink", HEAD_INKS)}</fieldset>
+                  <fieldset><legend>Message</legend>{faces("font", FONTS)}</fieldset>
+                  <fieldset><legend>Message size</legend>{options("size", SIZES)}</fieldset>
                   <fieldset><legend>Line spacing</legend>{options("lead", LEADS)}</fieldset>
                 </>
               )}
 
               {tab === "open" && (
                 <>
-                  <p>They get a blank sheet with one big button. Press it and your note prints in front of them, one ink at a time.</p>
+                  <p>{note.to.trim() || "They"} will be told &quot;You&apos;ve been Noted!&quot;, then open your note.</p>
+                  <fieldset><legend>How it opens</legend>{options("how", WAYS)}</fieldset>
+                  <label className="field"><span>Keep it shut until</span>
+                    <input type="date" value={note.on} min={today()} onChange={(e) => set("on", e.target.value)} />
+                    <small>They&apos;ll see a countdown. It&apos;s a surprise, not a lock: someone technical could read it early.</small>
+                  </label>
                   <fieldset><legend>What comes with it</legend>{options("open", OPENINGS)}</fieldset>
                 </>
               )}
             </div>
-          </>
         )}
 
         <div className="out">
-          {!link && (
-            <>
-              <p className="needs" role="status">{asked && !ready ? `Still needs ${missing.join(", ").replace(/, ([^,]*)$/, " and $1")}.` : ""}</p>
-              <button type="button" className="go" onClick={seal}>Print it</button>
-            </>
-          )}
-          <div className="keep">
-            <button ref={undoRef} type="button" className="btn" onClick={undo} disabled={!past.length} title="Undo (Ctrl+Z)">Undo</button>
-            <KeepButtons noteRef={noteRef} />
-          </div>
+          {unsaved && <p className="fault" role="alert">This browser isn&apos;t keeping your notes. Send a link before you leave.</p>}
+          <div className="keep"><KeepButtons noteRef={noteRef} note={note} /></div>
+          <p className="needs" role="status">{!link && !shelf && asked && !ready ? `Still needs ${missing.join(", ").replace(/, ([^,]*)$/, " and $1")}.` : ""}</p>
+          {!link && !shelf && <button type="button" className="go" onClick={seal}>Send it</button>}
         </div>
       </section>
     </main>

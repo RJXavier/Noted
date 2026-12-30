@@ -1,4 +1,4 @@
-/* ============ The note: paper, then two inks that darken whatever they land on ============ */
+/* The note: paper, then two inks that darken whatever they land on */
 
 /* cqw on an element measures its ancestor, so the note needs a wrapper to size its own edge and texture */
 .note-box { container-type: inline-size; width: 100%; }
@@ -23,7 +23,10 @@
 /* one plate on its own */
 .note[data-layer="a"] .ink-b, .note[data-layer="b"] .ink-a { visibility: hidden; }
 
-/* ---- paper: photos of real paper as see-through grain ---- */
+/* a fold-up card puts the message on its own page */
+.note[data-part="front"] .note-copy, .note[data-part="inside"] .note-head { display: none; }
+
+/* paper: photos of real paper as see-through grain */
 .note::before {
   content: "";
   position: absolute;
@@ -71,7 +74,7 @@
 }
 .note[data-tex="music"] { background-image: repeating-linear-gradient(transparent 0 6cqw, var(--paper) 6cqw 6.01cqw, var(--paper) 14cqw), linear-gradient(color-mix(in srgb, var(--dark) 26%, transparent) 1px, transparent 1px); background-size: 100% 100%, 100% 1.5cqw; }
 
-/* ---- the big shape in bright ink ---- */
+/* the big shape in bright ink */
 .note-shape { position: absolute; inset: 0; overflow: clip; pointer-events: none; }
 .note-shape i {
   position: absolute;
@@ -107,7 +110,7 @@
 [data-shape="polka"] i { top: -10%; height: 120%; background: radial-gradient(circle, var(--bright) 26%, transparent 27.5%) 0 0 / 16cqw 16cqw, radial-gradient(circle, var(--bright) 26%, transparent 27.5%) 8cqw 8cqw / 16cqw 16cqw; }
 [data-shape="hill"] i { mask: none; --turn: -7deg; left: -6%; width: 112%; top: 46%; height: 26%; aspect-ratio: auto; border-radius: 50% 50% 46% 54% / 62% 38% 60% 40%; }
 
-/* ---- words ---- */
+/* words */
 .note-body {
   position: relative;
   display: flex;
@@ -136,8 +139,16 @@
   font-size: calc(3.7cqw * var(--note-scale));
   line-height: var(--lead);
   overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 .note-copy { position: relative; }
+/* typed straight onto the note: see-through words over the printed ones, line for line */
+.typing { position: absolute; inset: 0 0 auto; color: transparent; caret-color: var(--dark); line-height: 0; user-select: text; }
+.typing span { line-height: var(--lead); }
+.typing i { font-style: normal; line-height: 0.6; }
+.typing span, .typing[data-empty], .typing:focus { pointer-events: auto; cursor: text; }
+.shop .typing:focus { outline: 2px solid var(--dark); outline-offset: 1.6cqw; }
+.shop .typing::selection, .shop .typing *::selection { color: transparent; background: color-mix(in srgb, var(--bright) 45%, transparent); }
 .knock {
   position: absolute;
   inset: 0;
@@ -156,7 +167,7 @@
 .note[data-align="right"] { text-align: right; }
 .note[data-align="right"] .note-head .ink-a { margin-left: auto; }
 
-/* ---- borders, printed too ---- */
+/* borders, printed too */
 .note[data-border="airmail"] {
   border: 2cqw solid transparent;
   border-image: repeating-linear-gradient(-45deg, var(--bright) 0 3cqw, var(--paper) 3cqw 4.5cqw, var(--dark) 4.5cqw 7.5cqw, var(--paper) 7.5cqw 9cqw) 24;
@@ -166,11 +177,10 @@
   content: "";
   position: absolute;
   inset: -1.8cqw;
-  padding: 1.8cqw;
   pointer-events: none;
   background: radial-gradient(circle closest-side, var(--paper) 97%, transparent) 0 0 / 3.6cqw 3.6cqw round;
-  /* only the ring outside the paper, so the texture stays visible */
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  /* only the ring outside the paper, so the texture stays visible; printers ignore masks that subtract */
+  clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 1.8cqw 1.8cqw, calc(100% - 1.8cqw) 1.8cqw, calc(100% - 1.8cqw) calc(100% - 1.8cqw), 1.8cqw calc(100% - 1.8cqw), 1.8cqw 1.8cqw);
 }
 .note:is([data-border="double"], [data-border="stitch"], [data-border="beads"], [data-border="corners"]) .note-body::before {
   content: "";
@@ -195,9 +205,8 @@
   content: "";
   position: absolute;
   inset: 0;
-  padding: 4cqw;
   pointer-events: none;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--ring, 4cqw) var(--ring, 4cqw), calc(100% - var(--ring, 4cqw)) var(--ring, 4cqw), calc(100% - var(--ring, 4cqw)) calc(100% - var(--ring, 4cqw)), var(--ring, 4cqw) calc(100% - var(--ring, 4cqw)), var(--ring, 4cqw) var(--ring, 4cqw));
 }
 .note[data-border="gingham"]::after {
   background:
@@ -205,7 +214,7 @@
     linear-gradient(color-mix(in srgb, var(--bright) 55%, transparent) 50%, transparent 0) 0 0 / 2cqw 2cqw;
 }
 .note[data-border="zig"]::after {
-  padding: 2.5cqw;
+  --ring: 2.5cqw;
   background: conic-gradient(from 135deg at 50% 0, var(--dark) 90deg, transparent 0) 0 0 / 2.5cqw 2.5cqw round;
 }
 
@@ -218,7 +227,7 @@
   background: radial-gradient(color-mix(in srgb, var(--dark) 45%, transparent) 1.4px, transparent 1.8px) 2.5% 2% / 5% 4%;
 }
 
-/* ---- pictures ---- */
+/* pictures */
 .pic { position: absolute; touch-action: none; mix-blend-mode: multiply; }
 .pic-cut { mix-blend-mode: normal; }
 .print { position: relative; display: block; aspect-ratio: 1; }

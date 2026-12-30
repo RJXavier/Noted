@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "src/app/globals.css"
+        ],
+        "createdAt": "2026-12-30T04:28:37.234Z",
+        "reason": "Claude, from the code: the flagged fields set border-radius 0, so there are no rounded corners"
+      }
+    ]
+  }
+}

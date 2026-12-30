@@ -1,8 +1,8 @@
-// Ready-made looks. A look changes everything about a note except its words and occasion.
+// Ready-made looks. A look changes everything about a note except its words, occasion, and when and how it opens.
 import { BRIGHTS, DARKS, DEFAULT_NOTE, DOTS, FILLS, FONTS, HEADS, LAYOUTS, Note, OPENINGS, PAPERS, Pic, SHAPES } from "./note";
 import { CATEGORIES, STICKERS } from "./stickers";
 
-type Words = "to" | "head" | "msg" | "sign" | "from" | "occ";
+type Words = "to" | "head" | "msg" | "sign" | "from" | "occ" | "how" | "on";
 export type Look = Omit<Note, Words>;
 
 export const MOODS = [
@@ -18,46 +18,46 @@ type Mood = (typeof MOODS)[number]["id"];
 const pic = (id: string, x: number, y: number, r: number, s: number, fx: Pic["fx"] = "both", flip?: boolean): Pic =>
   ({ id, x, y, r, s, fx, ...(flip ? { flip } : {}) });
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-const { to, head, msg, sign, from, occ, ...base } = DEFAULT_NOTE;
+const { to, head, msg, sign, from, occ, how, on, ...base } = DEFAULT_NOTE;
 const design = (id: string, label: string, mood: Mood, look: Partial<Look>) => ({ id, label, mood, look: { ...base, ...look } as Look });
 
-// With the usual layout the picture sits right of centre, between the headline and the message.
+// Vary the arrangement as well as the picture: a shape behind one picture, right of centre, is already taken (Slow Sunday, Bouquet).
 export const DESIGNS = [
   design("cake", "Big cake", "party", { open: "confetti" }),
-  design("rose", "Single rose", "love", { paper: "blush", bright: "orange", dark: "wine", shape: "heart", open: "petals", font: "gelasio", pics: [pic("rose", 68, 54, 10, 54)] }),
+  design("rose", "Single rose", "love", { paper: "blush", bright: "orange", dark: "wine", shape: "none", open: "petals", font: "gelasio", hsize: "mid", layout: "low", pics: [pic("rose", 62, 30, 12, 72)] }),
   design("sunday", "Slow Sunday", "calm", { paper: "butter", bright: "orange", dark: "forest", shape: "checks", font: "elite", pics: [pic("coffee", 70, 52, -6, 48, "cut")] }),
-  design("teddy", "Bear hug", "love", { paper: "shell", bright: "coral", dark: "brown", shape: "blob", font: "fredoka", hfont: "chewy", dots: "lino", open: "hearts", pics: [pic("teddy", 67, 54, 6, 54)] }),
-  design("moon", "Night shift", "calm", { bright: "yellow", dark: "plum", shape: "hill", slip: 5, open: "stars", pics: [pic("moon", 70, 50, 8, 44), pic("star", 30, 60, -12, 18, "solid")] }),
-  design("pinata", "Loud party", "party", { bright: "red", dark: "navy", paper: "lemon", shape: "burst", hfont: "bowlby", dots: "lino", slip: 5, open: "confetti", pics: [pic("party-hat", 67, 56, 0, 48)] }),
+  design("teddy", "Bear hug", "love", { paper: "shell", bright: "coral", dark: "brown", shape: "none", font: "fredoka", hfont: "chewy", hsize: "mid", dots: "lino", layout: "low", align: "center", open: "hearts", pics: [pic("teddy", 50, 29, 0, 66)] }),
+  design("moon", "Night shift", "calm", { bright: "yellow", dark: "plum", shape: "none", slip: 5, open: "stars", hsize: "mid", layout: "low", pics: [pic("moon", 78, 22, 8, 84), pic("star", 16, 14, -12, 16, "solid"), pic("star", 30, 42, 10, 10, "solid")] }),
+  design("pinata", "Party poppers", "party", { bright: "red", dark: "navy", paper: "lemon", shape: "none", hfont: "bowlby", hsize: "mid", dots: "lino", slip: 5, layout: "mid", align: "center", open: "confetti", pics: [pic("party-hat", 15, 12, 0, 32), pic("party-hat", 85, 12, 0, 32, "both", true), pic("party-hat", 15, 89, 0, 32), pic("party-hat", 85, 89, 0, 32, "both", true)] }),
   design("bloom", "In bloom", "nature", { paper: "mint", bright: "pink", dark: "forest", shape: "none", open: "petals", font: "patrick", pics: [pic("sunflower", 72, 54, 6, 46), pic("tulip", 42, 60, -8, 32), pic("bee", 26, 48, 10, 15, "dark")] }),
-  design("fox", "Clever fox", "fun", { bright: "orange", dark: "teal", paper: "shell", shape: "arch", hfont: "chewy", font: "architect", dots: "lines", pics: [pic("fox", 67, 56, 0, 50)] }),
-  design("hooray", "Hooray", "party", { bright: "yellow", shape: "star", open: "confetti", slip: 6, pics: [pic("party-hat", 66, 56, 0, 50)] }),
+  design("fox", "Clever fox", "fun", { bright: "orange", dark: "teal", paper: "shell", shape: "none", hfont: "chewy", hsize: "mid", font: "architect", dots: "lines", layout: "high", pics: [pic("fox", 62, 76, 0, 80)] }),
+  design("hooray", "Star", "party", { bright: "yellow", shape: "star", shx: -18, shs: 135, hink: "dark", open: "confetti", slip: 6, layout: "mid", align: "center", pics: [] }),
   design("cherry", "Cherry on top", "bold", { bright: "red", dark: "forest", shape: "none", hfont: "abril", font: "playfair", dots: "lino", layout: "flip", pics: [pic("cherries", 58, 46, -6, 74)] }),
-  design("purr", "Good cat", "fun", { paper: "sky", bright: "orange", shape: "stripes", font: "gochi", pics: [pic("cat", 68, 54, 6, 48, "cut")] }),
-  design("bouquet", "Bouquet", "love", { paper: "lilac", bright: "pink", dark: "violet", shape: "arch", hfont: "shrikhand", font: "satisfy", dots: "fine", open: "petals", pics: [pic("bouquet", 67, 55, 8, 56)] }),
-  design("far", "Far away", "calm", { bright: "aqua", dark: "black", border: "airmail", font: "elite", dots: "fine", pics: [pic("plane", 68, 54, 0, 46), pic("cloud", 32, 60, 0, 24, "dark")] }),
-  design("sail", "Plain sailing", "nature", { bright: "aqua", dark: "navy", paper: "shell", shape: "ring", hfont: "titan", dots: "lines", pics: [pic("sailboat", 67, 54, -4, 48)] }),
+  design("purr", "Good cat", "fun", { paper: "sky", bright: "orange", shape: "stripes", shy: 34, hsize: "mid", font: "gochi", layout: "high", pics: [pic("cat", 72, 78, 0, 62, "cut")] }),
+  design("bouquet", "Bouquet", "love", { paper: "lilac", bright: "pink", dark: "violet", shape: "arch", shy: -14, hsize: "mid", hfont: "shrikhand", font: "satisfy", dots: "fine", open: "petals", pics: [pic("bouquet", 67, 45, 8, 56)] }),
+  design("far", "Far away", "calm", { bright: "aqua", dark: "black", shape: "none", border: "airmail", font: "elite", dots: "fine", hsize: "mid", layout: "low", pics: [pic("plane", 74, 20, 0, 34), pic("cloud", 24, 24, 0, 26, "bright"), pic("cloud", 50, 42, 0, 18, "bright")] }),
+  design("sail", "Plain sailing", "nature", { bright: "aqua", dark: "navy", paper: "shell", shape: "hill", shy: 48, shs: 135, hfont: "titan", hsize: "mid", dots: "lines", layout: "high", pics: [pic("sailboat", 62, 72, -4, 46)] }),
   design("berry", "Berry sweet", "bold", { bright: "pink", dark: "forest", shape: "none", open: "hearts", slip: 5, pics: [pic("strawberry", 34, 56, -14, 36), pic("strawberry", 70, 53, 10, 48)] }),
-  design("rocket", "To the moon", "fun", { bright: "lime", dark: "violet", shape: "zigzag", hfont: "bungee", font: "space", dots: "lino", open: "stars", pics: [pic("rocket", 68, 53, 0, 50, "cut")] }),
-  design("hearts", "Two hearts", "love", { paper: "peach", bright: "pink", dark: "plum", shape: "hill", open: "hearts", font: "caveat", pics: [pic("two-hearts", 67, 53, 6, 50)] }),
-  design("letterhead", "Quiet letter", "calm", { paper: "sand", bright: "coral", dark: "brown", shape: "none", hfont: "abril", hsize: "low", font: "gelasio", layout: "high", border: "corners", dots: "fine", pics: [pic("dove", 72, 80, 0, 34)] }),
-  design("fizz", "Pop the cork", "party", { bright: "gold", dark: "forest", paper: "shell", shape: "arch", hfont: "lime", dots: "lino", open: "confetti", pics: [pic("fizz", 68, 54, 8, 54, "cut")] }),
-  design("deco", "Night at the pictures", "bold", { bright: "gold", dark: "black", shape: "half", shs: 130, hfont: "lime", font: "playfair", border: "frame", dots: "lines", pics: [pic("crown", 66, 50, 0, 40)] }),
+  design("rocket", "To the moon", "fun", { bright: "lime", dark: "violet", shape: "none", hfont: "bungee", hsize: "mid", font: "space", dots: "lino", layout: "low", open: "stars", pics: [pic("rocket", 56, 27, 0, 62), pic("star", 14, 14, 0, 12, "solid"), pic("star", 90, 44, 14, 9, "solid")] }),
+  design("hearts", "Row of hearts", "love", { paper: "peach", bright: "pink", dark: "plum", shape: "none", open: "hearts", font: "caveat", pics: [pic("heart", 11, 57, -10, 18), pic("heart", 30, 57, 6, 18, "swap"), pic("heart", 49, 57, -4, 18), pic("heart", 68, 57, 8, 18, "swap"), pic("heart", 87, 57, -6, 18)] }),
+  design("letterhead", "Plain letter", "calm", { paper: "sand", bright: "coral", dark: "brown", shape: "none", hfont: "abril", hsize: "low", font: "gelasio", layout: "high", border: "corners", dots: "fine", pics: [pic("dove", 72, 80, 0, 34)] }),
+  design("fizz", "Fizz", "party", { bright: "gold", dark: "forest", paper: "shell", shape: "none", hfont: "lime", hsize: "mid", dots: "lino", align: "right", open: "confetti", pics: [pic("fizz", 28, 54, -8, 66)] }),
+  design("deco", "Picture house", "bold", { bright: "gold", dark: "black", shape: "none", hfont: "lime", font: "playfair", hsize: "mid", border: "frame", dots: "lines", layout: "mid", align: "center", pics: [pic("crown", 50, 15, 0, 28)] }),
   design("mushroom", "Forest floor", "nature", { bright: "red", dark: "moss", paper: "sage", shape: "none", hfont: "chewy", font: "indie", dots: "lino", open: "leaves", pics: [pic("mushroom", 68, 52, 6, 48), pic("mushroom", 38, 61, -10, 24, "both", true), pic("ladybird", 20, 52, 30, 12)] }),
-  design("chick", "Hello, little one", "fun", { bright: "yellow", dark: "teal", paper: "lemon", shape: "flower", font: "fredoka", dots: "fine", open: "balloons", pics: [pic("chick", 67, 55, 0, 46)] }),
-  design("arrow", "Struck", "love", { bright: "red", dark: "wine", shape: "none", hfont: "anton", font: "courier", dots: "lines", layout: "flip", open: "hearts", pics: [pic("heart-arrow", 50, 46, 0, 80)] }),
-  design("whale", "Big whale", "nature", { bright: "aqua", dark: "blue", shape: "hill", fill: "lines", shy: 8, hfont: "titan", dots: "fine", pics: [pic("whale", 64, 52, 0, 58)] }),
+  design("chick", "Three chicks", "fun", { bright: "yellow", dark: "teal", paper: "lemon", shape: "none", font: "fredoka", dots: "fine", layout: "high", hsize: "mid", open: "balloons", pics: [pic("chick", 26, 89, 0, 20), pic("chick", 48, 89, 0, 20), pic("chick", 80, 86, 0, 30, "both", true)] }),
+  design("arrow", "Struck", "love", { bright: "red", dark: "wine", shape: "none", hfont: "anton", hsize: "mid", font: "courier", dots: "lines", layout: "flip", open: "hearts", pics: [pic("heart-arrow", 54, 54, 0, 66)] }),
+  design("whale", "Whale", "nature", { bright: "aqua", dark: "blue", shape: "none", hfont: "titan", hsize: "mid", dots: "fine", layout: "high", pics: [pic("whale", 54, 80, 0, 90)] }),
   design("western", "Howdy", "bold", { bright: "orange", dark: "brown", paper: "sand", shape: "none", hfont: "rye", font: "elite", border: "double", align: "center", dots: "lines", pics: [pic("cactus", 50, 55, 0, 44)] }),
-  design("candle", "Thinking of you", "calm", { bright: "gold", dark: "plum", paper: "lilac", shape: "sun", fill: "dots", font: "sacramento", hfont: "shrikhand", hsize: "mid", dots: "fine", pics: [pic("candle", 68, 52, 0, 46)] }),
-  design("disco", "Loud music", "party", { bright: "lilac", dark: "violet", shape: "petals", hfont: "bungee", font: "bricolage", slip: 8, open: "confetti", pics: [pic("guitar", 66, 54, 14, 58), pic("music", 24, 58, -10, 18, "dark")] }),
-  design("diner", "Diner menu", "fun", { bright: "red", dark: "teal", paper: "shell", shape: "checks", hfont: "lobster", font: "courier", border: "gingham", dots: "lino", pics: [pic("doughnut", 69, 53, 0, 42, "cut")] }),
-  design("peaks", "High up", "nature", { bright: "coral", dark: "navy", paper: "sky", shape: "sun", shx: -14, shs: 80, hfont: "anton", dots: "lines", open: "snow", pics: [pic("mountain", 60, 58, 0, 74)] }),
-  design("kiss", "Big kiss", "bold", { bright: "pink", dark: "wine", shape: "none", hfont: "shrikhand", hink: "dark", dots: "big", layout: "low", open: "hearts", pics: [pic("kiss", 50, 27, -8, 78, "bright")] }),
-  design("rain", "Rainy day", "calm", { bright: "aqua", dark: "navy", paper: "sky", tex: "diagonal", shape: "cloud", hfont: "brush", font: "covered", dots: "lines", pics: [pic("umbrella", 68, 56, 6, 48)] }),
+  design("candle", "Three candles", "calm", { bright: "gold", dark: "plum", paper: "lilac", shape: "none", font: "sacramento", hfont: "shrikhand", hsize: "mid", dots: "fine", layout: "high", align: "center", border: "double", pics: [pic("candle", 24, 80, 0, 24), pic("candle", 50, 78, 0, 30), pic("candle", 76, 80, 0, 24)] }),
+  design("disco", "Guitar", "party", { bright: "lilac", dark: "violet", shape: "none", hfont: "bungee", font: "bricolage", slip: 8, open: "confetti", pics: [pic("guitar", 56, 52, 10, 90, "bright")] }),
+  design("diner", "Diner menu", "fun", { bright: "red", dark: "teal", paper: "shell", shape: "checks", shy: -11, hfont: "lobster", hsize: "mid", font: "courier", border: "gingham", dots: "lino", pics: [pic("doughnut", 20, 47, 0, 27, "cut"), pic("doughnut", 50, 47, 40, 27, "cut"), pic("doughnut", 80, 47, 80, 27, "cut")] }),
+  design("peaks", "High up", "nature", { bright: "coral", dark: "navy", paper: "sky", shape: "sun", shx: 12, shy: 6, shs: 55, hfont: "anton", hsize: "mid", dots: "lines", layout: "high", open: "snow", pics: [pic("mountain", 50, 82, 0, 90)] }),
+  design("kiss", "Kiss", "bold", { bright: "pink", dark: "wine", shape: "none", hfont: "shrikhand", hink: "dark", dots: "big", layout: "low", open: "hearts", pics: [pic("kiss", 50, 27, -8, 78, "bright")] }),
+  design("rain", "Rainy day", "calm", { bright: "aqua", dark: "navy", paper: "sky", tex: "diagonal", shape: "cloud", shy: -42, hsize: "mid", layout: "low", hfont: "brush", font: "covered", dots: "lines", pics: [pic("umbrella", 68, 25, 6, 38)] }),
   design("snow", "Snowed in", "nature", { bright: "aqua", dark: "forest", shape: "none", hfont: "titan", tex: "speckle", dots: "lino", open: "snow", pics: [pic("tree", 72, 54, 0, 48), pic("snowman", 40, 60, 0, 32, "both", true)] }),
-  design("owl", "Up late", "fun", { bright: "gold", dark: "violet", shape: "diamond", shs: 115, hfont: "bowlby", hsize: "mid", dots: "lines", open: "stars", pics: [pic("owl", 67, 54, 0, 48)] }),
-  design("trophy", "Best ever", "bold", { bright: "yellow", dark: "black", shape: "burst", shx: -4, align: "center", hfont: "anton", dots: "big", open: "stars", pics: [pic("trophy", 63, 56, 0, 46)] }),
-  design("butterflies", "Butterflies", "love", { bright: "lilac", dark: "teal", paper: "mint", shape: "none", hfont: "brush", font: "reenie", dots: "fine", pics: [pic("butterfly", 70, 48, 14, 44), pic("butterfly", 36, 58, -18, 26, "swap", true), pic("butterfly", 84, 68, 30, 16, "bright")] }),
+  design("owl", "Up late", "fun", { bright: "gold", dark: "violet", shape: "none", hfont: "bowlby", hsize: "mid", dots: "lines", layout: "low", align: "center", open: "stars", pics: [pic("owl", 50, 28, 0, 60)] }),
+  design("trophy", "Best ever", "bold", { bright: "yellow", dark: "black", shape: "burst", shx: -17, shy: -28, shs: 82, hink: "dark", align: "center", hfont: "anton", hsize: "mid", dots: "big", layout: "low", open: "stars", pics: [pic("trophy", 50, 34, 0, 36)] }),
+  design("butterflies", "Butterflies", "love", { bright: "lilac", dark: "teal", paper: "mint", shape: "none", hfont: "brush", hsize: "mid", font: "reenie", dots: "fine", pics: [pic("butterfly", 68, 41, 14, 44), pic("butterfly", 30, 47, -18, 26, "swap", true), pic("butterfly", 88, 60, 30, 16, "bright")] }),
   design("rainbow", "After the rain", "party", { bright: "coral", dark: "blue", shape: "rainbow", shs: 120, shx: -6, dots: "big", pics: [pic("cloud", 40, 64, 0, 28), pic("cloud", 88, 64, 0, 28, "both", true)] }),
 ];
 

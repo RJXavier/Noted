@@ -88,10 +88,10 @@ export const SHAPES = [
 ] as const;
 
 export const DOTS = [
-  { id: "big", label: "Chunky" },
-  { id: "fine", label: "Fine" },
+  { id: "big", label: "Big dots" },
+  { id: "fine", label: "Small dots" },
   { id: "lines", label: "Lines" },
-  { id: "lino", label: "Flat cut" },
+  { id: "lino", label: "Lino cut" },
 ] as const;
 
 export const TEXTURES = [
@@ -166,7 +166,7 @@ export const HEADS = [
 export const HEAD_SIZES = [
   { id: "big", label: "Big", of: 1 },
   { id: "mid", label: "Medium", of: 0.72 },
-  { id: "low", label: "Quiet", of: 0.48 },
+  { id: "low", label: "Small", of: 0.48 },
 ] as const;
 
 export const HEAD_INKS = [
@@ -218,6 +218,11 @@ export const OPENINGS = [
   { id: "snow", label: "Snow" },
   { id: "leaves", label: "Leaves" },
   { id: "balloons", label: "Balloons" },
+] as const;
+
+export const WAYS = [
+  { id: "press", label: "Press a button" },
+  { id: "rub", label: "Rub the page" },
 ] as const;
 
 export const EFFECTS = [
@@ -273,6 +278,8 @@ export type Note = {
   size: Id<typeof SIZES>;
   align: Id<typeof ALIGNS>;
   open: Id<typeof OPENINGS>;
+  how: Id<typeof WAYS>;
+  on: string; // YYYY-MM-DD it can first be opened, or empty
   pics: Pic[];
 };
 
@@ -298,7 +305,7 @@ export const DEFAULT_NOTE: Note = {
   hink: "mix",
   layout: "split",
   lead: "normal",
-  shape: "sun",
+  shape: "none",
   fill: "solid",
   shx: 0,
   shy: 0,
@@ -309,7 +316,9 @@ export const DEFAULT_NOTE: Note = {
   size: "m",
   align: "left",
   open: "envelope",
-  pics: [{ id: "cake", x: 66, y: 56, r: 0, s: 56, fx: "both" }],
+  how: "press",
+  on: "",
+  pics: [{ id: "cake", x: 64, y: 55, r: 0, s: 60, fx: "both" }],
 };
 
 export const find = <T extends readonly { id: string }[]>(list: T, id: string): T[number] =>
@@ -387,6 +396,14 @@ export function editKey(a: Note, b: Note): string | null {
   return a.pics.length === b.pics.length && moved.length === 1 ? `pic${moved[0]}` : "";
 }
 
+// Midnight on that day wherever the reader is, or null if it isn't a real date.
+export function opensAt(on: string): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(on);
+  if (!m) return null;
+  const d = new Date(+m[1], +m[2] - 1, +m[3]);
+  return d.getMonth() === +m[2] - 1 && d.getDate() === +m[3] ? d : null;
+}
+
 // ---------- link encoding ----------
 // Short keys keep links compact. Pictures travel as tuples.
 
@@ -408,7 +425,7 @@ export function encodeNote(n: Note): string {
     v: 2,
     t: n.to, m: n.msg, f: n.from, o: n.occ, p: n.paper, x: n.tex, b: n.border,
     fn: n.font, z: n.size, a: ALIGNS.findIndex((x) => x.id === n.align), op: n.open,
-    h: n.head, ib: n.bright, id: n.dark, sh: n.shape, d: n.dots, w: n.slip,
+    h: n.head, ib: n.bright, id: n.dark, sh: n.shape, d: n.dots, w: n.slip, hw: n.how, on: n.on,
     hf: n.hfont, hs: n.hsize, hi: n.hink, ly: n.layout, le: n.lead, sg: n.sign,
     sf: n.fill, sp: [n.shx, n.shy, n.shs, n.shr],
     pc: n.pics.map((p) => [p.id, round(p.x), round(p.y), Math.round(p.r), round(p.s), p.fx, ...(p.flip ? [1] : [])]),
@@ -450,7 +467,7 @@ export function decodeNote(hash: string, validSticker: (id: string) => boolean):
       size: pick(SIZES, raw.z), align: (ALIGNS[raw.a as number] ?? ALIGNS[0]).id, sign: str(raw.sg, MAX_HEAD),
       hfont: pick(HEADS, raw.hf), hsize: pick(HEAD_SIZES, raw.hs), hink: pick(HEAD_INKS, raw.hi), layout: pick(LAYOUTS, raw.ly), lead: pick(LEADS, raw.le),
       fill: pick(FILLS, raw.sf), shx: num(at[0], -60, 60, 0), shy: num(at[1], -60, 60, 0), shs: num(at[2], 20, 200, 100), shr: num(at[3], -180, 180, 0),
-      open: pick(OPENINGS, raw.op), pics,
+      open: pick(OPENINGS, raw.op), how: pick(WAYS, raw.hw), on: opensAt(str(raw.on, 10)) ? raw.on : "", pics,
     };
     return n.msg.trim() ? n : null;
   } catch {

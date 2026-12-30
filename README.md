@@ -1,10 +1,10 @@
-# Little Notes
+# Noted
 
 Write a note for someone you love, print it in two inks, and send it as a link.
 
-![The Little Notes editor: words on the left, the note in the middle, design choices on the right](docs/screenshot.webp)
+![The Noted editor: big tool names on the left, the note in the middle of a page in its own colour, and a white strip of choices on the right](docs/screenshot.webp)
 
-The person you send it to sees a blank sheet with one button. When they press it, the note prints in front of them, one ink at a time.
+The person you send it to sees "You've been Noted!" on a blank sheet. They press a button and the note prints in front of them, one ink at a time. Or you can have them rub the page until it shows.
 
 ## What you can do
 
@@ -12,7 +12,9 @@ The person you send it to sees a blank sheet with one button. When they press it
 - Add any of 95 pictures, then drag, turn, flip or recolour them
 - Choose from 24 message fonts, 12 headline fonts, 20 inks and 14 papers, or mix your own colours
 - Change the shapes, paper surfaces, edges, print styles, layout and opening
-- Share a note as a link, save it as a picture, or print it on paper
+- Keep it shut until a date, with a countdown
+- Share a note as a link or a QR code, save it as a picture, or print it flat or as a fold-up card
+- Come back to your old notes, or answer one in the same design
 
 ## Run it on your computer
 
@@ -42,7 +44,7 @@ The site expects to sit at the root of a domain. On GitHub Pages, use a custom d
 
 ## Where notes are kept
 
-There are no accounts and no database. The whole note is packed into the part of the link after `#`, which browsers don't send to the web server. The link isn't encrypted or password protected, so anyone who has it can read the note. Your unfinished draft stays in your own browser.
+There are no accounts and no database. The whole note is packed into the part of the link after `#`, which browsers don't send to the web server. The link isn't encrypted or password protected, so anyone who has it can read the note. The notes you write are kept in your own browser, so clearing its data deletes them. The opening date is a surprise, not a lock: the words are already in the link.
 
 ## How the code is laid out
 
@@ -53,10 +55,12 @@ There are no accounts and no database. The whole note is packed into the part of
 | `src/lib/note.ts` | Every option, plus packing a note into a link |
 | `src/lib/designs.ts` | The ready-made designs |
 | `src/lib/stickers.ts` | The picture list |
+| `src/lib/shelf.ts` | Notes kept in the browser, and replies |
+| `src/lib/sound.ts` | The press sounds |
 | `public/print/` | The pictures as ink layers, made by `scripts/plates.cjs` |
 | `DESIGN.md` | The design rules |
 
-Built with Next.js, React and TypeScript.
+Built with Next.js, React and TypeScript. QR codes come from [uqr](https://github.com/unjs/uqr).
 
 **Never rename or remove an option or picture id.** Links people have already sent depend on them.
 

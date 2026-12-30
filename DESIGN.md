@@ -1,31 +1,35 @@
 ---
-name: Little Notes
+name: Noted
 description: A two-ink print shop for making a note to someone you love and sending it as a link.
 colors:
-  desk: "#e7ebea"
-  sheet: "#fbfcf8"
+  sheet: "#ffffff"
   bright: "#ff3e96"
   dark: "#005cbe"
 typography:
   display:
+    fontFamily: "Anton, Impact, sans-serif"
+    fontWeight: 400
+  wordmark:
     fontFamily: "Bagel Fat One"
     fontWeight: 400
     letterSpacing: "-0.03em"
   body:
-    fontFamily: "Familjen Grotesk, system-ui, sans-serif"
-    fontSize: "1.0625rem"
+    fontFamily: "Figtree, system-ui, sans-serif"
+    fontSize: "1rem"
     fontWeight: 500
     lineHeight: 1.4
   label:
-    fontFamily: "Familjen Grotesk, system-ui, sans-serif"
+    fontFamily: "Figtree, system-ui, sans-serif"
     fontWeight: 700
 ---
 
-# Design System: Little Notes
+# Design System: Noted
 
 ## Overview
 
-**North star: the two-ink press.** A note is a small poster printed in two spot inks that darken where they cross. The maker is the press bed: words on the left, the sheet in the middle with register marks, design controls on the right. The person who opens it gets a blank sheet with one button, and watches it print one ink at a time.
+A note is a small poster printed in two spot inks that darken where they cross. The maker is a room painted in the note's own bright ink: big tool names on the left, the note in the middle, and one white strip of choices on the right that ends in "Send it". Who it's for sits at the top as a sentence. The message is typed straight onto the note; below 1121px there is a box for it instead, because the words on the note are too small to type into.
+
+The person who opens it gets "You've been Noted!" wall to wall in the same colour. They press a button and the note prints one ink at a time, or they rub the page until it shows.
 
 ## Colors
 
@@ -37,7 +41,9 @@ typography:
 
 ## Typography
 
-Bagel Fat One is the default headline face, and the wordmark and the main button. Familjen Grotesk does everything else. The message can use any of the note faces in `src/app/fonts.css` (files in `public/fonts`, so builds never fetch from Google). `HEADS` lists the headline faces; each has a `wide` value (its average letter width in ems) that `headSize()` uses to fit the headline to the sheet, so measure it when adding one.
+Anton is the voice of the interface: tool names, the main button, the greeting and the countdown. Bagel Fat One is the wordmark and the default headline on a note. Figtree does everything else. The message can use any of the note faces in `src/app/fonts.css` (files in `public/fonts`, so builds never fetch from Google). `HEADS` lists the headline faces; each has a `wide` value (its average letter width in ems) that `headSize()` uses to fit the headline to the sheet, so measure it when adding one.
+
+The typing layer (`TypeOn.tsx`) is see-through text over the printed words. The two must wrap alike, so any change to `.note-words` spacing has to hold for `.typing` too.
 
 ## The print
 
@@ -50,13 +56,19 @@ Bagel Fat One is the default headline face, and the wordmark and the main button
 
 ## Shape and depth
 
-Square corners everywhere except ink drums, round slider handles and the big disc. The only shadow is the sheet on the bed. Controls are flat paper with a 2px dark-ink outline; the chosen one fills with dark ink.
+Square corners everywhere except round slider handles. The only shadow is under the sheet. The page is one flat colour, so the paper grain belongs to the note alone, and nothing on the page is tilted for effect. Controls live on the white strip as flat pale tints of the dark ink; the chosen one fills with `--deep`. Only the tool names, the sentence and the greeting sit on the colour.
 
 ## Motion
 
 The opening is the one big moment: the bright layer rolls down, then the dark one. Elsewhere, only presses and a short stamp when a picture lands. All of it stops under reduced motion.
 
+## Designs
+
+Vary the arrangement as well as the picture: where the words sit, how many pictures there are, what runs off the edge. One picture on a coloured shape, right of centre, is already taken. Check new designs with a real message, not the placeholder.
+
 ## Don't
 
 - No icons in the interface; words do the job.
+- No decorative extras in the editor. If it isn't a control or the note, leave it out.
+- First lines should sound like something a person would text, not a greeting card.
 - No third ink, gradients or full-colour pictures on the note.

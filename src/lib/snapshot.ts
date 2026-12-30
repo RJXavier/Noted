@@ -59,7 +59,7 @@ export async function notePng(note: HTMLElement): Promise<Blob> {
   const h = Math.ceil((NOTE_W * note.offsetHeight) / note.offsetWidth) + PAD * 2;
 
   const frame = document.createElement("div");
-  frame.style.cssText = `width:${w}px;height:${h}px;padding:${PAD}px;background:#e7ebea`;
+  frame.style.cssText = `width:${w}px;height:${h}px;padding:${PAD}px;background:#fff`;
   const style = document.createElement("style");
   style.textContent = `${css}\n*, *::before, *::after { animation: none !important; }`;
   const box = document.createElement("div");
